@@ -1,0 +1,14 @@
+[Unit]
+Description=Telegram 24/7 Radio
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+WorkingDirectory=/opt/You_Radio
+ExecStart=/opt/You_Radio/venv/bin/python main.py
+Restart=always
+RestartSec=5
+User=root
+
+[Install]
+WantedBy=multi-user.target

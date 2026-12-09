@@ -1,0 +1,7 @@
+.env
+*.db
+music/
+nowplaying.txt*
+ffmpeg.log
+venv/
+__pycache__/
