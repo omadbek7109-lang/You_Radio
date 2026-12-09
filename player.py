@@ -171,7 +171,9 @@ class Radio:
     # ------------------------------------------------------------ asosiy sikl
     async def run(self):
         if not CFG.rtmp_url:
-            raise SystemExit("RTMP_URL .env faylida ko'rsatilmagan")
+            # Bot ishlashda davom etadi (qo'shiq qo'shish mumkin), faqat efir yo'q
+            log.error("RTMP_URL .env faylida ko'rsatilmagan — efir o'chiq. Kalitni qo'shib, qayta ishga tushiring.")
+            return
         while True:
             if not self.enabled:
                 self.current = None
