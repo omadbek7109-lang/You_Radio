@@ -1,9 +1,11 @@
 # Telegram 24/7 Radio
 
-Telegram kanal jonli efirida qo'shiqlarni to'xtovsiz qo'yib turadi. Boshqaruv admin bot orqali.
+Telegram kanal jonli efirida qo'shiq va kliplarni to'xtovsiz qo'yib turadi. Boshqaruv admin bot orqali.
 
-- Qo'shiqlar orasida efir uzilmaydi (bitta doimiy RTMP ulanish)
-- Ekranda: radio nomi + "hozir efirda" qo'shiq
+- **Kliplar** (mp4, mkv, webm...) o'z videosi bilan chiqadi; vertikal kliplar o'rtaga joylanadi
+- **Qo'shiqlar** (mp3, m4a...) fon rasmi ustida, ichida albom rasmi bo'lsa — o'rtada albom rasmi
+- Pastki qatorda doim: radio nomi | hozir efirda
+- Treklar orasida efir uzilmaydi (bitta doimiy RTMP ulanish), ovoz va video sinxron
 - Rejimlar: `uz`, `ru`, `tr`, `en`, `mix`
 - Navbat bo'sh bo'lsa, rejim bo'yicha tasodifiy qo'shiq (oxirgi 25 tasi takrorlanmaydi)
 - RTMP uzilsa, o'zi qayta ulanadi
@@ -50,10 +52,11 @@ systemctl daemon-reload && systemctl enable --now radio
 journalctl -u radio -f        # loglar
 ```
 
-## 4. Qo'shiq qo'shish
+## 4. Qo'shiq va klip qo'shish
 
-- **Bot orqali:** audio faylni botga yuboring, izohiga tilni yozing (`uz`, `ru`, `tr`, `en`). Bot orqali 20 MB gacha fayl yuklanadi.
-- **Ko'p fayl birdan:** fayllarni `music/uz/`, `music/ru/`... papkalariga tashlang (masalan, `scp` yoki `rsync` bilan), so'ng botga `/scan` yuboring. Papka nomiga qarab til avtomatik belgilanadi. Fayl nomi `Ijrochi - Qo'shiq.mp3` ko'rinishida bo'lsa, nomi to'g'ri o'qiladi.
+- **Bot orqali (20 MB gacha):** qo'shiq yoki klipni botga yuboring, izohiga tilni yozing (`uz`, `ru`, `tr`, `en`).
+- **Katta kliplar (20 MB dan ortiq):** Telegram botlarga bundan kattasini yuklashga ruxsat bermaydi. Termius'da **SFTP** bo'limini oching, serverga ulaning va fayllarni `/opt/You_Radio/music/uz/` (yoki `ru`, `tr`, `en`) papkasiga yuklang. So'ng botga `/scan` yuboring. Papka nomiga qarab til avtomatik belgilanadi.
+- Fayl nomi `Ijrochi - Qo'shiq.mp4` ko'rinishida bo'lsa, ekranda nomi chiroyli chiqadi.
 
 ## Bot buyruqlari
 
@@ -76,7 +79,7 @@ journalctl -u radio -f        # loglar
 ## Sozlash
 
 - **Fon rasmi:** loyiha papkasiga `background.png` (1280x720) qo'ying. Ekrandagi yozuv uning pastki qismiga chiqadi.
-- **Sifat:** `.env` da `VIDEO_BITRATE=700k`, `AUDIO_BITRATE=160k`, `FPS=15`. Radio uchun shu yetarli. Server taxminan 1 Mbit/s yuklaydi va CPU'ning bir qismini band qiladi.
+- **Sifat:** `.env` da `VIDEO_BITRATE=1500k` (kliplar uchun), `AUDIO_BITRATE=160k`, `VIDEO_SIZE=1280x720`. Server taxminan 2 Mbit/s yuklaydi va bitta CPU yadrosining uchdan bir qismini band qiladi. Server sekinlashsa, `VIDEO_SIZE=854x480` va `VIDEO_BITRATE=900k` qiling.
 - **Xatolar:** ffmpeg xabarlari `ffmpeg.log` faylida yoziladi.
 
 ## Muhim

@@ -15,18 +15,28 @@ _con.execute(
         lang TEXT,
         duration INTEGER DEFAULT 0,
         plays INTEGER DEFAULT 0,
-        added_at INTEGER
+        added_at INTEGER,
+        has_video INTEGER DEFAULT 0,
+        has_audio INTEGER DEFAULT 1
     )"""
 )
+# eski bazalar uchun ustunlarni qo'shish
+_cols = {r[1] for r in _con.execute("PRAGMA table_info(tracks)")}
+if "has_video" not in _cols:
+    _con.execute("ALTER TABLE tracks ADD COLUMN has_video INTEGER DEFAULT 0")
+if "has_audio" not in _cols:
+    _con.execute("ALTER TABLE tracks ADD COLUMN has_audio INTEGER DEFAULT 1")
 _con.commit()
 
 
-def add(title, artist, path, lang=None, duration=0):
+def add(title, artist, path, lang=None, duration=0, has_video=False, has_audio=True):
     """Yangi qo'shiq qo'shadi. Agar fayl allaqachon bo'lsa None qaytaradi."""
     try:
         cur = _con.execute(
-            "INSERT INTO tracks(title, artist, path, lang, duration, added_at) VALUES(?,?,?,?,?,?)",
-            (title, artist or "", path, lang, int(duration or 0), int(time.time())),
+            "INSERT INTO tracks(title, artist, path, lang, duration, added_at, has_video, has_audio)"
+            " VALUES(?,?,?,?,?,?,?,?)",
+            (title, artist or "", path, lang, int(duration or 0), int(time.time()),
+             int(bool(has_video)), int(bool(has_audio))),
         )
         _con.commit()
         return cur.lastrowid
@@ -61,7 +71,9 @@ def page(offset=0, limit=20):
     return _con.execute("SELECT * FROM tracks ORDER BY id LIMIT ? OFFSET ?", (limit, offset)).fetchall()
 
 
-def count(lang=None):
+def count(lang=None, clips=False):
+    if clips:
+        return _con.execute("SELECT COUNT(*) FROM tracks WHERE has_video=1").fetchone()[0]
     if lang:
         return _con.execute("SELECT COUNT(*) FROM tracks WHERE lang=?", (lang,)).fetchone()[0]
     return _con.execute("SELECT COUNT(*) FROM tracks").fetchone()[0]

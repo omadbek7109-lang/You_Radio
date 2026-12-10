@@ -17,7 +17,7 @@ MAX_BOT_FILE = 20 * 1024 * 1024  # Bot API yuklab olish chegarasi
 
 HELP = (
     "🎙 <b>Radio boshqaruvi</b>\n\n"
-    "🎵 Audio fayl yuboring — kutubxonaga qo'shiladi.\n"
+    "🎵 Qo'shiq yoki 🎬 klip yuboring — kutubxonaga qo'shiladi.\n"
     "   Izohga til yozing: <code>uz</code>, <code>ru</code>, <code>tr</code>, <code>en</code>\n\n"
     "/now — hozir efirda\n"
     "/play <i>nom yoki id</i> — darhol qo'yish\n"
@@ -42,7 +42,8 @@ def fmt_time(sec):
 
 def line(row):
     lang = f" [{row['lang']}]" if row["lang"] else ""
-    return f"<code>{row['id']}</code>. {db.label(row)}{lang} · {fmt_time(row['duration'])}"
+    icon = "🎬" if row["has_video"] else "🎵"
+    return f"<code>{row['id']}</code>. {icon} {db.label(row)}{lang} · {fmt_time(row['duration'])}"
 
 
 def resolve(arg: str):
@@ -193,35 +194,42 @@ async def cmd_off(m: Message, radio):
 @router.message(Command("stats"))
 async def cmd_stats(m: Message, radio):
     per_lang = ", ".join(f"{l}: {db.count(l)}" for l in LANGS)
-    await m.answer(f"📊 Jami: {db.count()} ta\n{per_lang}\nRejim: {radio.mode}\n"
-                   f"Efir: {'yoqiq' if radio.enabled else 'o‘chiq'}")
+    await m.answer(f"📊 Jami: {db.count()} ta (shundan klip: {db.count(clips=True)})\n{per_lang}\n"
+                   f"Rejim: {radio.mode}\nEfir: {'yoqiq' if radio.enabled else 'o‘chiq'}")
 
 
-@router.message(F.audio | (F.document & F.document.mime_type.startswith("audio/")))
-async def on_audio(m: Message, bot: Bot):
-    media = m.audio or m.document
+MEDIA_FILTER = (
+    F.audio | F.video
+    | (F.document & (F.document.mime_type.startswith("audio/") | F.document.mime_type.startswith("video/")))
+)
+
+
+@router.message(MEDIA_FILTER)
+async def on_media(m: Message, bot: Bot):
+    media = m.audio or m.video or m.document
     if media.file_size and media.file_size > MAX_BOT_FILE:
-        return await m.answer("❗ Fayl 20 MB dan katta — bot yuklay olmaydi. "
-                              "Serverdagi music/ papkasiga tashlab, /scan qiling.")
+        return await m.answer("❗ Fayl 20 MB dan katta — Telegram botga bundan kattasini yuklashga ruxsat bermaydi.\n"
+                              "Termius → SFTP orqali serverdagi /opt/You_Radio/music/ papkasiga tashlab, /scan qiling.")
     lang = (m.caption or "").strip().lower().split(" ")[0] or None
     if lang not in LANGS:
         lang = None
-    ext = os.path.splitext(media.file_name or "")[1] or ".mp3"
+    default_ext = ".mp4" if m.video else ".mp3"
+    ext = os.path.splitext(getattr(media, "file_name", None) or "")[1] or default_ext
     folder = os.path.join(CFG.music_dir, lang or "other")
     os.makedirs(folder, exist_ok=True)
     dest = os.path.join(folder, f"{media.file_unique_id}{ext}")
     if db.exists_path(dest):
-        return await m.answer("Bu qo'shiq kutubxonada bor.")
+        return await m.answer("Bu fayl kutubxonada bor.")
 
     await bot.download(media, destination=dest)
-    title, artist, dur = await asyncio.to_thread(library.probe, dest)
+    title, artist, dur, has_video, has_audio = await asyncio.to_thread(library.probe, dest)
     if m.audio:
         title = m.audio.title or title
         artist = m.audio.performer or artist
-        dur = m.audio.duration or dur
-    if dur <= 0:
+    if dur <= 0 or not (has_video or has_audio):
         os.remove(dest)
         return await m.answer("❗ Faylni o'qib bo'lmadi.")
-    tid = db.add(title, artist, dest, lang, dur)
-    tip = "" if lang else "\n💡 Til belgilanmadi: /lang " + str(tid) + " uz"
-    await m.answer(f"✅ Qo'shildi: <code>{tid}</code>. {artist + ' — ' if artist else ''}{title}{tip}")
+    tid = db.add(title, artist, dest, lang, dur, has_video, has_audio)
+    kind = "🎬 Klip" if has_video else "🎵 Qo'shiq"
+    tip = "" if lang else f"\n💡 Til belgilanmadi: /lang {tid} uz"
+    await m.answer(f"✅ {kind} qo'shildi: <code>{tid}</code>. {artist + ' — ' if artist else ''}{title}{tip}")

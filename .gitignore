@@ -5,3 +5,4 @@ nowplaying.txt*
 ffmpeg.log
 venv/
 __pycache__/
+covers/

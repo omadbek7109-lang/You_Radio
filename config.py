@@ -43,8 +43,7 @@ class Config:
     nowplaying_file: str = _path("NOWPLAYING_FILE", "nowplaying.txt")
     ffmpeg_log: str = _path("FFMPEG_LOG", "ffmpeg.log")
     video_size: str = os.getenv("VIDEO_SIZE", "1280x720")
-    fps: int = int(os.getenv("FPS", "15"))
-    video_bitrate: str = os.getenv("VIDEO_BITRATE", "700k")
+    video_bitrate: str = os.getenv("VIDEO_BITRATE", "1500k")
     audio_bitrate: str = os.getenv("AUDIO_BITRATE", "160k")
 
 
